@@ -329,7 +329,7 @@
                             <div class="flex items-center justify-between">
                                 <h2 class="font-bold text-base text-ink flex items-center gap-2">
                                     <i data-lucide="activity" class="w-4 h-4 text-deepgreen"></i>
-                                    <span>최근 활동·명함·자료·채팅 피드</span>
+                                    <span>최근 활동·명함·자료 피드</span>
                                 </h2>
                                 <span class="text-xs text-muted">실시간 반영</span>
                             </div>
@@ -600,6 +600,11 @@
                 </div>
 
                 <form onsubmit="sendChatMessage(event)" class="p-3 bg-surface flex items-center gap-2">
+                    <button type="button" onclick="openCreatePollModal()" title="투표 만들기"
+                        class="px-2.5 py-2.5 rounded-xl bg-paper border border-border text-xs font-bold text-deepgreen hover:border-deepgreen hover:bg-deepgreen-light/50 transition shrink-0 flex items-center gap-1">
+                        <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+                        <span>투표</span>
+                    </button>
                     <input type="text" id="chatInput" placeholder="팀원들에게 실시간 메시지 보내기..." autocomplete="off"
                         class="flex-1 px-3.5 py-2.5 text-sm bg-paper border border-border rounded-xl focus:outline-none focus:border-deepgreen">
                     <button type="submit" class="p-2.5 rounded-xl bg-deepgreen text-white hover:bg-deepgreen-hover transition shrink-0 shadow-xs">
@@ -789,19 +794,65 @@ function doPost(e) {
             </div>
             <form onsubmit="confirmDeleteTeamRoom(event)" class="p-6 space-y-4">
                 <input type="hidden" id="deleteTargetRoomId">
-                <div class="p-3.5 rounded-2xl bg-red-50/80 border border-red-200 text-xs text-red-900 space-y-1">
+                <div id="deleteTeamRoomInfoBox" class="p-3.5 rounded-2xl bg-red-50/80 border border-red-200 text-xs text-red-900 space-y-1">
                     <p class="font-bold" id="deleteTargetRoomNameLabel">선택한 팀방</p>
-                    <p class="text-[11px] text-red-700">방 생성 시 설정한 비밀번호를 입력하면 팀방과 해당 방의 메시지가 삭제됩니다.</p>
+                    <p id="deleteTeamRoomDescLabel" class="text-[11px] text-red-700">방 생성 시 설정한 비밀번호를 입력하면 팀방과 해당 방의 메시지가 삭제됩니다.</p>
                 </div>
-                <div>
+                <div id="deleteTeamRoomPinFieldWrap">
                     <label class="block text-xs font-semibold mb-1">팀방 비밀번호 입력 *</label>
-                    <input type="password" id="deleteTeamRoomPinInput" required placeholder="팀방 생성 시 입력한 비밀번호"
+                    <input type="password" id="deleteTeamRoomPinInput" placeholder="팀방 생성 시 입력한 비밀번호"
                         class="w-full px-3.5 py-2.5 text-sm bg-paper border border-border rounded-xl font-mono focus:outline-none focus:border-red-500">
                 </div>
                 <p id="deleteTeamRoomErrorMsg" class="hidden text-xs font-medium text-red-600 bg-red-50 px-3 py-2 rounded-lg"></p>
                 <div class="flex justify-end gap-2 pt-1">
                     <button type="button" onclick="closeModal('deleteTeamRoomModal')" class="px-4 py-2 rounded-xl text-sm text-muted hover:bg-gray-100">취소</button>
                     <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-600 text-white hover:bg-red-700 transition">팀방 삭제</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- [모달 2-2] 채팅 투표 만들기 모달 -->
+    <div id="createPollModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/45 backdrop-blur-xs">
+        <div class="bg-surface w-full max-w-md rounded-3xl border border-border shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-6 py-4 border-b border-border bg-paper flex items-center justify-between">
+                <h3 class="font-bold text-base text-ink flex items-center gap-2">
+                    <i data-lucide="bar-chart-2" class="w-4 h-4 text-deepgreen"></i>
+                    <span>새 투표 만들기</span>
+                </h3>
+                <button onclick="closeModal('createPollModal')" class="p-1 text-muted hover:text-ink"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="createChatPoll(event)" class="p-6 overflow-y-auto space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold mb-1">투표 질문 *</label>
+                    <input type="text" id="pollQuestionInput" required placeholder="예: 이번 주 팀 회의 시간은 언제가 좋을까요?"
+                        class="w-full px-3.5 py-2.5 text-sm bg-paper border border-border rounded-xl focus:outline-none focus:border-deepgreen">
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-semibold">투표 항목 (2개 이상) *</label>
+                        <button type="button" onclick="addPollOptionField()" class="text-xs font-semibold text-deepgreen hover:underline flex items-center gap-1">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>항목 추가</span>
+                        </button>
+                    </div>
+                    <div id="pollOptionsList" class="space-y-2"></div>
+                </div>
+
+                <label class="flex items-center justify-between p-3 rounded-xl bg-paper border border-border cursor-pointer select-none">
+                    <div>
+                        <p class="text-xs font-bold text-ink">복수 선택 허용</p>
+                        <p class="text-[11px] text-muted">체크 시 여러 항목을 동시에 선택할 수 있습니다.</p>
+                    </div>
+                    <input type="checkbox" id="pollAllowMultipleCheckbox" class="w-4 h-4 accent-deepgreen rounded cursor-pointer">
+                </label>
+
+                <p id="createPollErrorMsg" class="hidden text-xs font-medium text-red-600 bg-red-50 px-3 py-2 rounded-lg"></p>
+
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeModal('createPollModal')" class="px-4 py-2 rounded-xl text-sm text-muted hover:bg-gray-100">취소</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-deepgreen text-white hover:bg-deepgreen-hover transition">투표 올리기</button>
                 </div>
             </form>
         </div>
@@ -2182,11 +2233,12 @@ function doPost(e) {
 
             timeline.sort((a, b) => b.sec - a.sec);
             const feedEl = document.getElementById('homeTimelineList');
-            if (timeline.length === 0) {
+            const filteredTimeline = timeline.filter(item => item.type !== 'chat');
+            if (filteredTimeline.length === 0) {
                 feedEl.innerHTML = '<p class="text-sm text-muted py-8 text-center">아직 등록된 활동이나 기록이 없습니다. 위 빠른 실행 버튼으로 첫 기록을 남겨보세요.</p>';
             } else {
-                feedEl.innerHTML = timeline.slice(0, 8).map(item => `
-                    <div onclick="${item.type === 'chat' ? "toggleMobileChat(true)" : `openDetailModal('${item.type}', '${item.id}')`}" class="py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-paper/70 px-2 rounded-xl transition">
+                feedEl.innerHTML = filteredTimeline.slice(0, 8).map(item => `
+                    <div onclick="openDetailModal('${item.type}', '${item.id}')" class="py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-paper/70 px-2 rounded-xl transition">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <span class="px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${item.badgeClass}">${item.badge}</span>
                             <div class="min-w-0">
@@ -2995,6 +3047,148 @@ function doPost(e) {
             return 'dm-' + [loginIdA, loginIdB].sort().join('__');
         }
 
+        window.selectChatSubTab = function(tabKey) {
+            window.chatSubTab = tabKey;
+            if (tabKey === 'all') {
+                window.activeChatRoomId = 'room-all';
+            } else if (tabKey === 'dm') {
+                const others = (state.accounts || []).filter(a => a.loginId !== state.currentUser?.loginId);
+                if (others.length > 0) {
+                    window.activeChatRoomId = getDmRoomId(state.currentUser?.loginId || 'guest', others[0].loginId);
+                }
+            } else if (tabKey === 'group') {
+                const myId = state.currentUser?.loginId;
+                const myRooms = (state.customRooms || []).filter(r => !Array.isArray(r.members) || !myId || r.members.includes(myId));
+                window.activeChatRoomId = myRooms.length > 0 ? myRooms[0].id : 'room-group-empty';
+            }
+            renderChatRoomSelector();
+            renderChatMessages();
+        };
+
+        window.selectChatRoom = function(roomId) {
+            window.activeChatRoomId = roomId;
+            renderChatRoomSelector();
+            renderChatMessages();
+        };
+
+        window.openCreateTeamRoomModal = function() {
+            document.getElementById('newTeamRoomNameInput').value = '';
+            document.getElementById('newTeamRoomPinInput').value = '';
+            const checklist = document.getElementById('teamRoomMemberChecklist');
+            const myId = state.currentUser?.loginId;
+            const others = (state.accounts || []).filter(a => a.loginId !== myId);
+            if (others.length === 0) {
+                checklist.innerHTML = '<p class="text-xs text-muted">초대할 다른 팀원 계정이 아직 없습니다.</p>';
+            } else {
+                checklist.innerHTML = others.map(acc => `
+                    <label class="flex items-center justify-between p-2.5 rounded-xl bg-paper border border-border cursor-pointer text-xs">
+                        <span class="font-semibold text-ink">${escapeHtml(acc.name)} <span class="font-mono text-muted">(${escapeHtml(acc.loginId)})</span></span>
+                        <input type="checkbox" value="${escapeHtml(acc.loginId)}" class="team-room-member-cb w-4 h-4 accent-deepgreen rounded">
+                    </label>
+                `).join('');
+            }
+            openModal('createTeamRoomModal');
+        };
+
+        window.createCustomTeamRoom = async function(e) {
+            e.preventDefault();
+            const name = document.getElementById('newTeamRoomNameInput').value.trim();
+            const pin = document.getElementById('newTeamRoomPinInput').value.trim();
+            if (!name || !pin) {
+                showToast('채팅방 이름과 삭제용 비밀번호를 입력하세요.', 'error');
+                return;
+            }
+            const myId = state.currentUser?.loginId || 'guest';
+            const checkedIds = Array.from(document.querySelectorAll('.team-room-member-cb:checked')).map(cb => cb.value);
+            const members = Array.from(new Set([myId, ...checkedIds]));
+            const roomId = `room-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+            await writeRecord('customRooms', roomId, {
+                name,
+                pin,
+                members,
+                createdBy: myId,
+                createdByName: state.currentUser?.name || '팀원',
+                createdAtSec: Math.floor(Date.now() / 1000)
+            });
+
+            window.chatSubTab = 'group';
+            window.activeChatRoomId = roomId;
+            closeModal('createTeamRoomModal');
+            renderChatRoomSelector();
+            renderChatMessages();
+            showToast(`'${name}' 팀 채팅방이 생성되었습니다.`);
+        };
+
+        window.openDeleteTeamRoomModal = function(ev, roomId) {
+            if (ev) ev.stopPropagation();
+            const room = (state.customRooms || []).find(r => r.id === roomId);
+            if (!room) return;
+            const myId = state.currentUser?.loginId;
+            const isAdmin = state.currentUser?.role === 'admin' || myId === 'admin';
+            const hasPin = Boolean(room.pin && String(room.pin).trim().length > 0);
+
+            document.getElementById('deleteTargetRoomId').value = room.id;
+            document.getElementById('deleteTargetRoomNameLabel').textContent = `# ${room.name}`;
+            document.getElementById('deleteTeamRoomPinInput').value = '';
+            const errEl = document.getElementById('deleteTeamRoomErrorMsg');
+            errEl.textContent = '';
+            errEl.classList.add('hidden');
+
+            const pinWrap = document.getElementById('deleteTeamRoomPinFieldWrap');
+            const descEl = document.getElementById('deleteTeamRoomDescLabel');
+            if (!hasPin && isAdmin) {
+                pinWrap.classList.add('hidden');
+                descEl.textContent = '비밀번호 설정 전 생성된 구버전 팀방입니다. 관리자 권한으로 바로 삭제할 수 있습니다.';
+            } else {
+                pinWrap.classList.remove('hidden');
+                descEl.textContent = '방 생성 시 설정한 비밀번호를 입력하면 팀방과 해당 방의 메시지가 삭제됩니다.';
+            }
+            openModal('deleteTeamRoomModal');
+        };
+
+        window.confirmDeleteTeamRoom = async function(e) {
+            e.preventDefault();
+            const roomId = document.getElementById('deleteTargetRoomId').value;
+            const room = (state.customRooms || []).find(r => r.id === roomId);
+            const errEl = document.getElementById('deleteTeamRoomErrorMsg');
+            if (!room) {
+                closeModal('deleteTeamRoomModal');
+                return;
+            }
+
+            const myId = state.currentUser?.loginId;
+            const isAdmin = state.currentUser?.role === 'admin' || myId === 'admin';
+            const hasPin = Boolean(room.pin && String(room.pin).trim().length > 0);
+            const inputPin = document.getElementById('deleteTeamRoomPinInput').value.trim();
+
+            if (hasPin) {
+                if (inputPin !== String(room.pin)) {
+                    errEl.textContent = '비밀번호가 일치하지 않습니다.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+            } else if (!isAdmin && room.createdBy !== myId) {
+                errEl.textContent = '비밀번호 미설정 구버전 방은 생성자 또는 관리자만 삭제할 수 있습니다.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            const roomMessages = (state.messages || []).filter(m => (m.roomId || 'room-all') === roomId);
+            for (const msg of roomMessages) {
+                await window.deleteRecord('messages', msg.id);
+            }
+            await window.deleteRecord('customRooms', roomId);
+
+            if (window.activeChatRoomId === roomId) {
+                window.activeChatRoomId = window.chatSubTab === 'group' ? 'room-group-empty' : 'room-all';
+            }
+            closeModal('deleteTeamRoomModal');
+            renderChatRoomSelector();
+            renderChatMessages();
+            showToast(`'${room.name}' 채팅방이 삭제되었습니다.`);
+        };
+
         function renderChatRoomSelector() {
             const subTabsEl = document.getElementById('chatRoomSubTabs');
             const listBarEl = document.getElementById('chatRoomListBar');
@@ -3017,191 +3211,90 @@ function doPost(e) {
 
             if (window.chatSubTab === 'all') {
                 window.activeChatRoomId = 'room-all';
-                listBarEl.innerHTML = `<div class="text-[11px] text-muted px-1">000 워크스페이스 전체 팀원이 함께 보는 공용 채널입니다.</div>`;
+                listBarEl.innerHTML = '';
                 if (titleEl) titleEl.textContent = '# 전체 채팅';
                 if (subEl) subEl.textContent = '000 팀원 전체 실시간 대화';
             } else if (window.chatSubTab === 'dm') {
                 const others = (state.accounts || []).filter(a => a.loginId !== myId);
                 if (others.length === 0) {
-                    listBarEl.innerHTML = `<p class="text-[11px] text-muted px-1">상단 [팀원 관리]에서 다른 팀원 계정을 추가해 보세요.</p>`;
+                    listBarEl.innerHTML = '<p class="text-[11px] text-muted px-1">다른 팀원 계정이 없습니다.</p>';
+                    if (titleEl) titleEl.textContent = '개인채팅';
+                    if (subEl) subEl.textContent = '대화 상대를 추가해 보세요';
                 } else {
-                    const currentDmTarget = window.activeChatRoomId.startsWith('dm-')
-                        ? others.find(o => getDmRoomId(myId, o.loginId) === window.activeChatRoomId) || others[0]
-                        : others[0];
-                    window.activeChatRoomId = getDmRoomId(myId, currentDmTarget.loginId);
-                    listBarEl.innerHTML = `<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                        ${others.map(o => {
-                            const rId = getDmRoomId(myId, o.loginId);
-                            const active = window.activeChatRoomId === rId;
-                            return `<button type="button" onclick="switchChatRoom('${rId}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 transition ${active ? 'bg-deepgreen text-white' : 'bg-paper border border-border text-ink hover:border-deepgreen'}">${escapeHtml(o.name)}</button>`;
-                        }).join('')}
-                    </div>`;
-                    if (titleEl) titleEl.textContent = `💬 ${currentDmTarget.name}님과 1:1 채팅`;
-                    if (subEl) subEl.textContent = '1:1 개인 대화 채널';
+                    const currentDmTarget = others.find(a => getDmRoomId(myId || 'guest', a.loginId) === window.activeChatRoomId) || others[0];
+                    window.activeChatRoomId = getDmRoomId(myId || 'guest', currentDmTarget.loginId);
+                    listBarEl.innerHTML = `<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">${others.map(acc => {
+                        const rId = getDmRoomId(myId || 'guest', acc.loginId);
+                        const active = rId === window.activeChatRoomId;
+                        return `<button type="button" onclick="selectChatRoom('${rId}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 transition ${active ? 'bg-deepgreen text-white' : 'bg-paper text-muted border border-border hover:text-ink'}">${escapeHtml(acc.name)}</button>`;
+                    }).join('')}</div>`;
+                    if (titleEl) titleEl.textContent = `@ ${currentDmTarget.name} 님과 1:1 대화`;
+                    if (subEl) subEl.textContent = '개인 메시지';
                 }
             } else {
-                const myGroups = (state.customRooms || []).filter(r => !Array.isArray(r.members) || r.members.includes(myId));
-                if (myGroups.length === 0) {
-                    listBarEl.innerHTML = `<p class="text-[11px] text-muted px-1">참여 중인 팀 채팅방이 없습니다. [+ 팀방 만들기]를 눌러 보세요.</p>`;
-                    if (titleEl) titleEl.textContent = '👥 팀 채팅';
-                    if (subEl) subEl.textContent = '새 팀 채팅방을 만들어 보세요';
+                const myRooms = (state.customRooms || []).filter(r => !Array.isArray(r.members) || !myId || r.members.includes(myId));
+                if (myRooms.length === 0) {
+                    window.activeChatRoomId = 'room-group-empty';
+                    listBarEl.innerHTML = '<p class="text-[11px] text-muted px-1">참여 중인 팀 채팅방이 없습니다. [+ 팀방 만들기]를 눌러 보세요.</p>';
+                    if (titleEl) titleEl.textContent = '팀 채팅';
+                    if (subEl) subEl.textContent = '새 팀방을 만들거나 초대받으세요';
                 } else {
-                    const activeGrp = myGroups.find(g => g.id === window.activeChatRoomId) || myGroups[0];
-                    window.activeChatRoomId = activeGrp.id;
-                    listBarEl.innerHTML = `<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                        ${myGroups.map(g => {
-                            const active = window.activeChatRoomId === g.id;
-                            return `<div class="inline-flex items-center rounded-lg overflow-hidden shrink-0 border ${active ? 'bg-terracotta text-white border-terracotta' : 'bg-paper border-border text-ink'}">
-                                <button type="button" onclick="switchChatRoom('${g.id}')" class="px-2.5 py-1 text-[11px] font-semibold transition">${escapeHtml(g.name)}</button>
-                                <button type="button" onclick="openDeleteTeamRoomModal('${g.id}')" class="px-1.5 py-1 text-[11px] font-bold hover:bg-black/15 transition" title="팀방 삭제">×</button>
-                            </div>`;
-                        }).join('')}
-                    </div>`;
-                    if (titleEl) titleEl.textContent = `👥 ${activeGrp.name}`;
-                    if (subEl) subEl.textContent = `참여 ${(activeGrp.members || []).length}명`;
+                    const activeRoom = myRooms.find(r => r.id === window.activeChatRoomId) || myRooms[0];
+                    window.activeChatRoomId = activeRoom.id;
+                    listBarEl.innerHTML = `<div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">${myRooms.map(r => {
+                        const active = r.id === window.activeChatRoomId;
+                        return `<div class="inline-flex items-center rounded-lg text-[11px] font-semibold shrink-0 transition ${active ? 'bg-deepgreen text-white' : 'bg-paper text-muted border border-border hover:text-ink'}">
+                            <button type="button" onclick="selectChatRoom('${r.id}')" class="px-2.5 py-1">${escapeHtml(r.name)}</button>
+                            <button type="button" onclick="openDeleteTeamRoomModal(event, '${r.id}')" class="pr-1.5 pl-0.5 py-1 hover:text-red-300" title="팀방 삭제">×</button>
+                        </div>`;
+                    }).join('')}</div>`;
+                    if (titleEl) titleEl.textContent = `# ${activeRoom.name}`;
+                    if (subEl) subEl.textContent = `참여 ${(activeRoom.members || []).length}명 · 팀 채팅방`;
                 }
             }
-
-            renderChatMessages();
         }
-
-        window.selectChatSubTab = function(subTab) {
-            window.chatSubTab = subTab;
-            renderChatRoomSelector();
-        };
-
-        window.switchChatRoom = function(roomId) {
-            window.activeChatRoomId = roomId;
-            renderChatRoomSelector();
-        };
-
-        window.openCreateTeamRoomModal = function() {
-            const myId = state.currentUser?.loginId;
-            document.getElementById('newTeamRoomNameInput').value = '';
-            document.getElementById('newTeamRoomPinInput').value = '';
-            const checklist = document.getElementById('teamRoomMemberChecklist');
-            checklist.innerHTML = (state.accounts || []).map(acc => {
-                const isMe = acc.loginId === myId;
-                return `
-                    <label class="flex items-center justify-between p-2.5 rounded-xl bg-paper border border-border cursor-pointer text-xs">
-                        <span class="font-semibold text-ink">${escapeHtml(acc.name)} ${isMe ? '(나)' : ''}</span>
-                        <input type="checkbox" value="${escapeHtml(acc.loginId)}" ${isMe ? 'checked disabled' : 'checked'} class="team-room-member-cb w-4 h-4 accent-deepgreen rounded">
-                    </label>
-                `;
-            }).join('');
-            openModal('createTeamRoomModal');
-        };
-
-        window.createCustomTeamRoom = async function(e) {
-            e.preventDefault();
-            const name = document.getElementById('newTeamRoomNameInput').value.trim();
-            const pin = document.getElementById('newTeamRoomPinInput').value.trim();
-            if (!name) return;
-            if (!pin) {
-                showToast('팀방 삭제용 비밀번호를 입력하세요.', 'error');
-                return;
-            }
-
-            const myId = state.currentUser?.loginId;
-            const checked = Array.from(document.querySelectorAll('.team-room-member-cb:checked')).map(cb => cb.value);
-            if (myId && !checked.includes(myId)) checked.push(myId);
-
-            const room = await writeRecord('customRooms', null, {
-                name,
-                roomPin: pin,
-                members: checked,
-                createdBy: state.currentUser?.name || '팀원',
-                createdAtSec: Math.floor(Date.now() / 1000)
-            });
-
-            window.chatSubTab = 'group';
-            window.activeChatRoomId = room.id;
-            closeModal('createTeamRoomModal');
-            renderChatRoomSelector();
-            showToast(`'${name}' 팀 채팅방이 생성되었습니다.`);
-        };
-
-        window.openDeleteTeamRoomModal = function(roomId) {
-            const room = (state.customRooms || []).find(r => r.id === roomId);
-            if (!room) return;
-            document.getElementById('deleteTargetRoomId').value = room.id;
-            document.getElementById('deleteTargetRoomNameLabel').textContent = `👥 '${room.name}' 팀 채팅방`;
-            document.getElementById('deleteTeamRoomPinInput').value = '';
-            const errEl = document.getElementById('deleteTeamRoomErrorMsg');
-            errEl.textContent = '';
-            errEl.classList.add('hidden');
-            openModal('deleteTeamRoomModal');
-        };
-
-        window.confirmDeleteTeamRoom = async function(e) {
-            e.preventDefault();
-            const roomId = document.getElementById('deleteTargetRoomId').value.trim();
-            const inputPin = document.getElementById('deleteTeamRoomPinInput').value.trim();
-            const errEl = document.getElementById('deleteTeamRoomErrorMsg');
-            const room = (state.customRooms || []).find(r => r.id === roomId);
-
-            if (!room) {
-                closeModal('deleteTeamRoomModal');
-                return;
-            }
-
-            if (!room.roomPin) {
-                errEl.textContent = '이 팀방은 비밀번호가 설정되지 않아 삭제할 수 없습니다.';
-                errEl.classList.remove('hidden');
-                return;
-            }
-
-            if (inputPin !== String(room.roomPin)) {
-                errEl.textContent = '팀방 비밀번호가 일치하지 않습니다.';
-                errEl.classList.remove('hidden');
-                return;
-            }
-
-            const roomMsgs = (state.messages || []).filter(m => (m.roomId || 'room-all') === room.id);
-            for (const msg of roomMsgs) {
-                await window.deleteRecord('messages', msg.id);
-            }
-            await window.deleteRecord('customRooms', room.id);
-
-            if (window.activeChatRoomId === room.id) {
-                window.activeChatRoomId = '';
-            }
-            closeModal('deleteTeamRoomModal');
-            renderChatRoomSelector();
-            showToast(`'${room.name}' 팀 채팅방이 삭제되었습니다.`);
-        };
 
         function renderChatMessages() {
             const container = document.getElementById('chatMessagesContainer');
+            const badgeEl = document.getElementById('chatCountBadge');
+            const pinnedBanner = document.getElementById('pinnedChatBanner');
+            const pinnedSender = document.getElementById('pinnedChatSender');
+            const pinnedText = document.getElementById('pinnedChatText');
             if (!container) return;
 
             const roomId = window.activeChatRoomId || 'room-all';
             const roomMsgs = (state.messages || []).filter(m => (m.roomId || 'room-all') === roomId);
-            document.getElementById('chatCountBadge').textContent = roomMsgs.length;
+            if (badgeEl) badgeEl.textContent = roomMsgs.length;
 
-            const pinned = roomMsgs.find(m => m.pinned);
-            const pinBanner = document.getElementById('pinnedChatBanner');
-            if (pinned) {
-                pinBanner.classList.remove('hidden');
-                document.getElementById('pinnedChatSender').textContent = `고정됨 · ${pinned.senderName}`;
-                document.getElementById('pinnedChatText').textContent = pinned.text;
-            } else {
-                pinBanner.classList.add('hidden');
+            const pinnedMsg = roomMsgs.find(m => m.pinned);
+            if (pinnedBanner && pinnedSender && pinnedText) {
+                if (pinnedMsg) {
+                    pinnedSender.textContent = `고정됨 · ${pinnedMsg.senderName || '팀원'}`;
+                    pinnedText.textContent = pinnedMsg.text || '';
+                    pinnedBanner.classList.remove('hidden');
+                } else {
+                    pinnedBanner.classList.add('hidden');
+                }
+            }
+
+            if (roomId === 'room-group-empty') {
+                container.innerHTML = '<p class="text-xs text-muted text-center py-8">선택된 팀 채팅방이 없습니다.</p>';
+                return;
             }
 
             if (roomMsgs.length === 0) {
-                container.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center py-10 px-4 space-y-1">
-                    <p class="text-xs font-semibold text-muted">아직 이 채널에 메시지가 없습니다.</p>
-                    <p class="text-[11px] text-muted/80">첫 메시지를 보내 팀원들과 소통을 시작해 보세요.</p>
-                </div>`;
+                container.innerHTML = '<p class="text-xs text-muted text-center py-8">아직 메시지가 없습니다. 첫 메시지를 보내보세요!</p>';
                 return;
             }
 
             const myId = state.currentUser?.loginId;
-            const isAdmin = state.currentUser?.role === 'admin';
+            const isAdmin = state.currentUser?.role === 'admin' || myId === 'admin';
             container.innerHTML = roomMsgs.map(m => {
                 const isMine = m.senderId === myId;
                 const canDelete = isMine || isAdmin;
+                if (m.type === 'poll' && m.poll) {
+                    return renderPollChatBubble(m, isMine, canDelete, myId);
+                }
                 return `
                     <div class="group flex flex-col ${isMine ? 'items-end' : 'items-start'} space-y-1">
                         <div class="flex items-center gap-1.5 px-1">
@@ -3220,13 +3313,248 @@ function doPost(e) {
             container.scrollTop = container.scrollHeight;
         }
 
+        function normalizePollOptions(poll) {
+            const rawOpts = poll?.options;
+            if (!rawOpts) return [];
+            if (Array.isArray(rawOpts)) {
+                return rawOpts.filter(Boolean).map((opt, idx) => ({
+                    id: opt.id || `opt-${idx}`,
+                    label: opt.label || '',
+                    voters: Array.isArray(opt.voters) ? opt.voters : (opt.voters && typeof opt.voters === 'object' ? Object.values(opt.voters) : [])
+                }));
+            }
+            if (typeof rawOpts === 'object') {
+                return Object.entries(rawOpts).map(([key, opt], idx) => ({
+                    id: opt?.id || key || `opt-${idx}`,
+                    label: opt?.label || '',
+                    voters: Array.isArray(opt?.voters) ? opt.voters : (opt?.voters && typeof opt.voters === 'object' ? Object.values(opt.voters) : [])
+                }));
+            }
+            return [];
+        }
+
+        function getVoterDisplayName(voterId) {
+            if (!voterId) return '팀원';
+            const found = (state.accounts || []).find(a => a.loginId === voterId);
+            return found ? found.name : voterId;
+        }
+
+        function renderPollChatBubble(msg, isMine, canDelete, myId) {
+            const poll = msg.poll || {};
+            const options = normalizePollOptions(poll);
+            const uniqueVoters = new Set();
+            options.forEach(opt => {
+                (opt.voters || []).forEach(vId => uniqueVoters.add(vId));
+            });
+            const totalVotersCount = uniqueVoters.size;
+            const totalSelections = options.reduce((sum, opt) => sum + (opt.voters ? opt.voters.length : 0), 0);
+
+            const optionsHtml = options.map(opt => {
+                const voters = opt.voters || [];
+                const voteCount = voters.length;
+                const hasVoted = Boolean(myId && voters.includes(myId));
+                const pct = totalSelections > 0 ? Math.round((voteCount / totalSelections) * 100) : 0;
+                const voterNames = voters.map(getVoterDisplayName).join(', ');
+
+                return `
+                    <button type="button" onclick="voteInChatPoll('${msg.id}', '${opt.id}')"
+                        class="w-full text-left rounded-xl border p-2.5 transition relative overflow-hidden ${hasVoted ? 'border-deepgreen bg-deepgreen-light/45' : 'border-border bg-paper/80 hover:border-deepgreen/60'}">
+                        <div class="relative z-10 flex items-center justify-between gap-2">
+                            <span class="text-xs font-semibold text-ink flex items-center gap-1.5 min-w-0">
+                                <span class="w-4 h-4 rounded-md border flex items-center justify-center text-[10px] shrink-0 ${hasVoted ? 'bg-deepgreen border-deepgreen text-white font-bold' : 'border-muted/50 bg-surface text-transparent'}">✓</span>
+                                <span class="truncate">${escapeHtml(opt.label)}</span>
+                            </span>
+                            <span class="text-[11px] font-mono font-bold shrink-0 ${hasVoted ? 'text-deepgreen' : 'text-muted'}">${voteCount}명 (${pct}%)</span>
+                        </div>
+                        <div class="relative z-10 mt-1.5 h-1.5 w-full rounded-full bg-border/60 overflow-hidden">
+                            <div class="h-full rounded-full transition-all duration-300 ${hasVoted ? 'bg-deepgreen' : 'bg-muted/50'}" style="width: ${pct}%"></div>
+                        </div>
+                        ${voterNames ? `<p class="relative z-10 text-[10px] text-muted truncate mt-1">참여: ${escapeHtml(voterNames)}</p>` : ''}
+                    </button>
+                `;
+            }).join('');
+
+            return `
+                <div class="group flex flex-col ${isMine ? 'items-end' : 'items-start'} space-y-1 w-full">
+                    <div class="flex items-center gap-1.5 px-1">
+                        <span class="text-[10px] font-bold text-muted">${escapeHtml(msg.senderName)}</span>
+                        <span class="text-[10px] font-mono text-muted/70">${formatRelTime(msg.createdAtSec || 0)}</span>
+                        <button type="button" onclick="togglePinChatMessage('${msg.id}')" class="opacity-60 hover:opacity-100 text-[10px] text-deepgreen" title="상단 고정">📌</button>
+                        ${canDelete ? `<button type="button" onclick="deleteChatMessage('${msg.id}')" class="opacity-70 hover:opacity-100 text-[10px] font-semibold text-red-600 hover:underline" title="투표 삭제">삭제</button>` : ''}
+                    </div>
+                    <div class="w-full max-w-[92%] bg-surface border border-border rounded-2xl p-3.5 shadow-xs space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-deepgreen-light text-deepgreen">
+                                📊 팀 투표
+                            </span>
+                            <span class="text-[10px] font-semibold text-muted">${poll.allowMultiple ? '복수선택 가능' : '단일선택'}</span>
+                        </div>
+                        <p class="text-xs sm:text-sm font-bold text-ink leading-snug break-words">${escapeHtml(poll.question || msg.text || '')}</p>
+                        <div class="space-y-1.5">
+                            ${optionsHtml}
+                        </div>
+                        <div class="pt-1 flex items-center justify-between text-[10px] font-mono text-muted border-t border-border/60">
+                            <span>총 참여 ${totalVotersCount}명</span>
+                            <span>항목을 눌러 투표/변경</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.openCreatePollModal = function() {
+            document.getElementById('pollQuestionInput').value = '';
+            document.getElementById('pollAllowMultipleCheckbox').checked = false;
+            const errEl = document.getElementById('createPollErrorMsg');
+            errEl.textContent = '';
+            errEl.classList.add('hidden');
+
+            const listEl = document.getElementById('pollOptionsList');
+            listEl.innerHTML = '';
+            addPollOptionField('항목 1');
+            addPollOptionField('항목 2');
+            openModal('createPollModal');
+        };
+
+        window.addPollOptionField = function(placeholderText = '') {
+            const listEl = document.getElementById('pollOptionsList');
+            if (!listEl) return;
+            const idx = listEl.children.length + 1;
+            const row = document.createElement('div');
+            row.className = 'poll-option-row flex items-center gap-2';
+            row.innerHTML = `
+                <input type="text" placeholder="${escapeHtml(placeholderText || `항목 ${idx}`)}"
+                    class="poll-option-input flex-1 px-3 py-2 text-xs sm:text-sm bg-paper border border-border rounded-xl focus:outline-none focus:border-deepgreen">
+                <button type="button" onclick="removePollOptionField(this)" class="p-2 rounded-xl text-muted hover:text-red-600 hover:bg-red-50 transition shrink-0" title="항목 삭제">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            `;
+            listEl.appendChild(row);
+            refreshPollOptionDeleteButtons();
+            lucide.createIcons();
+        };
+
+        window.removePollOptionField = function(btnEl) {
+            const listEl = document.getElementById('pollOptionsList');
+            if (!listEl || listEl.children.length <= 2) {
+                showToast('투표 항목은 최소 2개 이상 필요합니다.', 'error');
+                return;
+            }
+            const row = btnEl.closest('.poll-option-row');
+            if (row) row.remove();
+            refreshPollOptionDeleteButtons();
+        };
+
+        function refreshPollOptionDeleteButtons() {
+            const rows = document.querySelectorAll('#pollOptionsList .poll-option-row');
+            rows.forEach((row, i) => {
+                const input = row.querySelector('.poll-option-input');
+                if (input && !input.value) {
+                    input.placeholder = `항목 ${i + 1}`;
+                }
+                const delBtn = row.querySelector('button');
+                if (delBtn) {
+                    if (rows.length <= 2) delBtn.classList.add('opacity-30', 'pointer-events-none');
+                    else delBtn.classList.remove('opacity-30', 'pointer-events-none');
+                }
+            });
+        }
+
+        window.createChatPoll = async function(e) {
+            e.preventDefault();
+            unlockNotificationAudio();
+            const question = document.getElementById('pollQuestionInput').value.trim();
+            const allowMultiple = document.getElementById('pollAllowMultipleCheckbox').checked;
+            const errEl = document.getElementById('createPollErrorMsg');
+
+            const inputs = Array.from(document.querySelectorAll('#pollOptionsList .poll-option-input'));
+            const labels = inputs.map(inp => inp.value.trim()).filter(Boolean);
+
+            if (!question) {
+                errEl.textContent = '투표 질문을 입력하세요.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (labels.length < 2) {
+                errEl.textContent = '투표 항목을 2개 이상 입력하세요.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            errEl.classList.add('hidden');
+            const options = labels.map((label, idx) => ({
+                id: `opt-${idx + 1}-${Date.now().toString(36)}`,
+                label,
+                voters: []
+            }));
+
+            await writeRecord('messages', null, {
+                roomId: window.activeChatRoomId || 'room-all',
+                type: 'poll',
+                text: `[투표] ${question}`,
+                poll: {
+                    question,
+                    allowMultiple,
+                    options
+                },
+                senderId: state.currentUser?.loginId || 'guest',
+                senderName: state.currentUser?.name || '팀원',
+                pinned: false,
+                createdAtSec: Math.floor(Date.now() / 1000)
+            });
+
+            closeModal('createPollModal');
+            showToast('채팅방에 투표가 등록되었습니다.');
+        };
+
+        window.voteInChatPoll = async function(msgId, optionId) {
+            const myId = state.currentUser?.loginId;
+            if (!myId) {
+                showToast('로그인 후 투표할 수 있습니다.', 'error');
+                return;
+            }
+
+            const msg = (state.messages || []).find(m => m.id === msgId);
+            if (!msg || !msg.poll) return;
+
+            const allowMultiple = Boolean(msg.poll.allowMultiple);
+            const currentOptions = normalizePollOptions(msg.poll);
+
+            const nextOptions = currentOptions.map(opt => {
+                const votersSet = new Set(opt.voters || []);
+                if (opt.id === optionId) {
+                    if (votersSet.has(myId)) {
+                        votersSet.delete(myId);
+                    } else {
+                        votersSet.add(myId);
+                    }
+                } else if (!allowMultiple) {
+                    votersSet.delete(myId);
+                }
+                return {
+                    id: opt.id,
+                    label: opt.label,
+                    voters: Array.from(votersSet)
+                };
+            });
+
+            const updatedPoll = {
+                ...msg.poll,
+                options: nextOptions
+            };
+
+            await patchRecord('messages', msgId, { poll: updatedPoll });
+        };
+
         window.deleteChatMessage = async function(msgId) {
             const target = (state.messages || []).find(m => m.id === msgId);
             if (!target) return;
             const myId = state.currentUser?.loginId;
-            const isAdmin = state.currentUser?.role === 'admin';
-            if (target.senderId !== myId && !isAdmin) {
-                showToast('본인이 보낸 메시지만 삭제할 수 있습니다.', 'error');
+            const myName = state.currentUser?.name;
+            const isMine = (myId && target.senderId === myId) || (!target.senderId && myName && target.senderName === myName);
+            const isAdmin = state.currentUser?.role === 'admin' || myId === 'admin';
+            if (!isMine && !isAdmin) {
+                showToast('작성자 본인 또는 관리자만 메시지를 삭제할 수 있습니다.', 'error');
                 return;
             }
             await window.deleteRecord('messages', msgId);
@@ -3816,11 +4144,15 @@ function doPost(e) {
                         ? '전체 채팅'
                         : (customRoom ? `팀방 · ${customRoom.name}` : '1:1 / 기타 채팅');
 
+                    const previewText = item.type === 'poll' && item.poll?.question
+                        ? `📊 투표: ${item.poll.question}`
+                        : (item.text || '');
+
                     showLiveAlertCard({
                         categoryKey: catKey,
                         badge: roomLabel,
                         title: `${item.senderName || '팀원'}님의 새 메시지`,
-                        body: item.text || '',
+                        body: previewText,
                         actionType: 'chat'
                     });
                 } else if (collectionName === 'comments') {
