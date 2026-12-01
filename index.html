@@ -240,12 +240,12 @@
                     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                         <div onclick="switchTab('calendar')" class="cursor-pointer bg-deepgreen text-white p-4 sm:p-5 rounded-2xl shadow-editorial hover:bg-deepgreen-hover transition flex flex-col justify-between">
                             <div class="flex items-center justify-between opacity-80 mb-2">
-                                <span class="text-xs font-medium">다가오는 일정</span>
+                                <span id="homeDDayCardLabel" class="text-xs font-medium">다가오는 일정 · D-DAY</span>
                                 <i data-lucide="calendar-clock" class="w-4 h-4"></i>
                             </div>
                             <div>
                                 <div id="homeDDayBadge" class="text-2xl sm:text-3xl font-bold font-mono tracking-tight">일정 없음</div>
-                                <p id="homeDDayTitle" class="text-xs text-white/80 truncate mt-1">캘린더에 일정을 등록하세요</p>
+                                <p id="homeDDayTitle" class="text-xs text-white/80 truncate mt-1">D-day 일정을 설정하세요</p>
                             </div>
                         </div>
 
@@ -275,33 +275,32 @@
                             </div>
                         </div>
 
-                        <div onclick="switchTab('files')" class="cursor-pointer bg-surface p-4 sm:p-5 rounded-2xl border border-border shadow-editorial hover:border-amber-500/50 transition flex flex-col justify-between">
+                        <div onclick="switchTab('files')" class="cursor-pointer bg-surface p-4 sm:p-5 rounded-2xl border border-border shadow-editorial hover:border-amber-400 transition flex flex-col justify-between">
                             <div class="flex items-center justify-between text-muted mb-2">
-                                <span class="text-xs font-medium">확정(FINAL) 자료</span>
-                                <div class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-                                    <i data-lucide="star" class="w-4 h-4"></i>
+                                <span class="text-xs font-medium">최종(FINAL) 확정 자료</span>
+                                <div class="w-7 h-7 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center">
+                                    <i data-lucide="award" class="w-4 h-4"></i>
                                 </div>
                             </div>
                             <div class="flex items-baseline gap-1.5">
-                                <span id="homeStatFinal" class="text-2xl sm:text-3xl font-bold font-mono text-ink">0</span>
-                                <span id="homeStatFileTotal" class="text-xs text-muted">/ 전체 0건</span>
+                                <span id="homeStatFileTotal" class="text-2xl sm:text-3xl font-bold font-mono text-ink">/ 전체 0건</span>
                             </div>
                         </div>
                     </div>
 
-                    <!-- 설정한 행사·미팅 D-day 추적 스트립 -->
-                    <div class="bg-surface rounded-2xl border border-border p-4 sm:p-5 shadow-editorial space-y-3.5">
+                    <!-- 일반·다가오는 일정 섹션 -->
+                    <div id="upcoming-events-section" class="bg-surface rounded-2xl border border-border p-4 sm:p-5 shadow-editorial space-y-3.5">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
-                                <span class="px-2 py-0.5 rounded-md bg-terracotta-light text-terracotta text-[11px] font-mono font-bold">D-DAY</span>
-                                <h2 class="font-bold text-sm sm:text-base text-ink">행사 · 미팅 D-day 설정 현황</h2>
+                                <span class="px-2 py-0.5 rounded-md bg-deepgreen-light text-deepgreen text-[11px] font-mono font-bold">SCHEDULE</span>
+                                <h2 class="font-bold text-sm sm:text-base text-ink">다가오는 일정</h2>
                             </div>
-                            <button type="button" onclick="switchTab('calendar')" class="text-xs font-semibold text-deepgreen hover:underline self-start sm:self-auto flex items-center gap-1">
-                                <span>캘린더에서 D-day 설정/관리</span>
-                                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                            <button type="button" onclick="openEventModal()" class="text-xs font-semibold text-deepgreen hover:underline self-start sm:self-auto flex items-center gap-1">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span>새 일정 추가</span>
                             </button>
                         </div>
-                        <div id="homeTrackedDDayStrip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+                        <div id="dashboard-upcoming-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
                     </div>
 
                     <!-- 최근 활동 피드(채팅 제외) + 최종 확정 자료 -->
@@ -2312,47 +2311,59 @@ function doPost(e) {
             const todayStr = getTodayDateString();
             const allEvents = [...(state.events || [])].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
             const upcoming = allEvents.filter(ev => ev.date >= todayStr);
+            const ddayLabelEl = document.getElementById('homeDDayCardLabel');
             const ddayBadge = document.getElementById('homeDDayBadge');
             const ddayTitle = document.getElementById('homeDDayTitle');
 
+            // 상단 초록색 '다가오는 일정' 카드: 사용자가 설정한 D-day 항목 중 가장 가까운 1개만 표시
             const trackedEvents = allEvents.filter(ev => isEventDDayTracked(ev));
             const trackedUpcoming = trackedEvents.filter(ev => ev.date >= todayStr);
-            const heroTarget = trackedUpcoming[0] || upcoming[0] || trackedEvents[0] || null;
+            const heroTarget = trackedUpcoming[0] || trackedEvents[0] || null;
 
             if (heroTarget) {
                 const info = computeDDayInfo(heroTarget.date);
+                if (ddayLabelEl) ddayLabelEl.textContent = '설정된 D-DAY';
                 ddayBadge.textContent = info.label;
                 ddayTitle.textContent = `${heroTarget.date} · ${heroTarget.title}`;
             } else {
-                ddayBadge.textContent = '일정 없음';
-                ddayTitle.textContent = '캘린더에 일정을 등록하세요';
+                if (ddayLabelEl) ddayLabelEl.textContent = '다가오는 일정';
+                ddayBadge.textContent = '미설정';
+                ddayTitle.textContent = '일정에서 [D-day 설정]을 눌러 지정하세요';
             }
 
             const finalFiles = (state.files || []).filter(f => f.isFinal);
-            document.getElementById('homeStatAct').textContent = state.activities.length;
-            document.getElementById('homeStatCard').textContent = state.cards.length;
-            document.getElementById('homeStatFinal').textContent = finalFiles.length;
-            document.getElementById('homeStatFileTotal').textContent = `/ 전체 ${state.files.length}건`;
+            const statActEl = document.getElementById('homeStatAct');
+            const statCardEl = document.getElementById('homeStatCard');
+            const statFinalEl = document.getElementById('homeStatFinal');
+            const statFileTotalEl = document.getElementById('homeStatFileTotal');
 
-            // D-day 설정 스트립 렌더링
-            const stripEl = document.getElementById('homeTrackedDDayStrip');
-            if (stripEl) {
-                const displayTargets = trackedEvents.length > 0 ? trackedEvents : upcoming.slice(0, 3);
-                if (displayTargets.length === 0) {
-                    stripEl.innerHTML = `<div class="col-span-full text-xs text-muted py-4 px-3.5 rounded-xl bg-paper border border-dashed border-border flex items-center justify-between gap-2">
-                        <span>아직 D-day로 설정된 행사나 미팅이 없습니다. 캘린더의 '다가오는 일정'에서 [D-day 설정]을 눌러 추가해 보세요.</span>
+            if (statActEl) statActEl.textContent = state.activities.length;
+            if (statCardEl) statCardEl.textContent = state.cards.length;
+            if (statFinalEl) statFinalEl.textContent = finalFiles.length;
+            if (statFileTotalEl) statFileTotalEl.textContent = `/ 전체 ${state.files.length}건`;
+
+            // 아래 일정 칸(#upcoming-events-section / #dashboard-upcoming-list): 다가오는/일반 일정 목록 표시
+            const upcomingListEl = document.getElementById('dashboard-upcoming-list');
+            if (upcomingListEl) {
+                const displayEvents = upcoming.length > 0 ? upcoming : allEvents;
+
+                if (displayEvents.length === 0) {
+                    upcomingListEl.innerHTML = `<div class="col-span-full text-xs text-muted py-4 px-3.5 rounded-xl bg-paper border border-dashed border-border flex items-center justify-between gap-2">
+                        <span>표시할 일정이 없습니다. 새 일정을 등록하거나 캘린더에서 일정을 확인해 보세요.</span>
                     </div>`;
                 } else {
-                    stripEl.innerHTML = displayTargets.slice(0, 6).map(ev => {
+                    upcomingListEl.innerHTML = displayEvents.slice(0, 6).map(ev => {
                         const info = computeDDayInfo(ev.date);
-                        const isTracked = isEventDDayTracked(ev);
-                        const badgeStyle = info.isToday
+                        const tracked = isEventDDayTracked(ev);
+                        const ddayChipStyle = info.isToday
                             ? 'bg-red-600 text-white'
                             : info.isPast
-                                ? 'bg-slate-200 text-slate-700'
-                                : 'bg-terracotta text-white';
+                                ? 'bg-slate-200 text-slate-600'
+                                : tracked
+                                    ? 'bg-terracotta text-white'
+                                    : 'bg-deepgreen-light text-deepgreen';
                         return `
-                            <div onclick="selectCalendarDate('${ev.date}'); switchTab('calendar');" class="cursor-pointer p-3.5 rounded-2xl bg-paper border ${isTracked ? 'border-terracotta/40' : 'border-border'} hover:border-terracotta transition flex items-center justify-between gap-3">
+                            <div onclick="selectCalendarDate('${ev.date}'); switchTab('calendar');" class="cursor-pointer p-3.5 rounded-2xl bg-paper border ${tracked ? 'border-terracotta/50 bg-terracotta-light/20' : 'border-border'} hover:border-deepgreen transition flex items-center justify-between gap-3">
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-1.5">
                                         <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${EVENT_COLORS[ev.category] || 'bg-slate-600 text-white'}">${escapeHtml(ev.category || '일정')}</span>
@@ -2362,9 +2373,9 @@ function doPost(e) {
                                     ${(ev.time || ev.location) ? `<p class="text-[11px] text-muted truncate">${escapeHtml(ev.time || '')} ${ev.location ? `· ${escapeHtml(ev.location)}` : ''}</p>` : ''}
                                 </div>
                                 <div class="flex flex-col items-end gap-1.5 shrink-0">
-                                    <span class="px-2.5 py-1 rounded-xl font-mono text-xs font-bold ${badgeStyle}">${info.label}</span>
-                                    <button type="button" onclick="event.stopPropagation(); toggleEventDDay('${ev.id}');" class="text-[10px] font-semibold ${isTracked ? 'text-terracotta hover:underline' : 'text-muted hover:text-ink'}">
-                                        ${isTracked ? '★ D-day 해제' : '+ D-day 설정'}
+                                    <span class="px-2.5 py-1 rounded-xl font-mono text-xs font-bold ${ddayChipStyle}">${info.label}</span>
+                                    <button type="button" onclick="event.stopPropagation(); toggleEventDDay('${ev.id}');" class="px-2 py-0.5 rounded-lg text-[10px] font-bold transition ${tracked ? 'bg-terracotta text-white' : 'bg-surface text-muted border border-border hover:text-terracotta hover:border-terracotta'}">
+                                        ${tracked ? '★ D-day 지정됨' : 'D-day 설정'}
                                     </button>
                                 </div>
                             </div>
